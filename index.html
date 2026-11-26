@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Movie Myanmar Ai - AI Video Recap Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans Myanmar', sans-serif;
+      background-color: #f4f7fa;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    input[type=range] {
+      accent-color: #0f4c81;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col max-w-md mx-auto bg-[#f4f7fa] shadow-xl relative overflow-x-hidden">
+
+  <!-- Drawer Backdrop -->
+  <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="fixed inset-0 bg-black/40 z-40 hidden transition-opacity"></div>
+
+  <!-- Left Navigation Drawer -->
+  <aside id="leftDrawer" class="fixed top-0 left-0 bottom-0 w-72 bg-white z-50 transform -translate-x-full transition-transform duration-300 flex flex-col justify-between p-5 shadow-2xl">
+    <div>
+      <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#0f172a] text-white flex items-center justify-center font-bold text-lg shadow">M</div>
+          <div>
+            <h2 class="font-bold text-slate-900 leading-tight">Movie Myanmar Ai</h2>
+            <p class="text-xs text-slate-400">by KSP Studio</p>
+          </div>
+        </div>
+        <button onclick="toggleDrawer(false)" class="p-2 text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+      </div>
+
+      <nav class="space-y-1.5 text-sm font-medium">
+        <button onclick="toggleDrawer(false)" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-slate-100 text-slate-900 font-semibold">
+          <span>🎬</span> Studio
+        </button>
+        <button onclick="toggleDrawer(false); if(state.fileId) switchEditorTab('voice');" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50">
+          <span>🎙️</span> Voiceover
+        </button>
+        <button onclick="openTopupModal()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50">
+          <span class="flex items-center gap-3"><span>💳</span> ငွေဖြည့်</span>
+          <span class="text-[10px] font-semibold bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-full">KPay · Wave · UAB</span>
+        </button>
+        <button onclick="openSettingsModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50">
+          <span>⚙️</span> Settings (API Key)
+        </button>
+      </nav>
+
+      <!-- ငွေပေးပုံ Switch -->
+      <div class="mt-6">
+        <p class="text-xs text-slate-400 mb-2">ငွေပေးပုံ</p>
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+          <button id="payModeCredit" onclick="setBillingMode('credit')" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm">Credit</button>
+          <button id="payModeOwnKey" onclick="setBillingMode('ownkey')" class="py-2 rounded-lg text-slate-500">Own key</button>
+        </div>
+      </div>
+
+      <a href="https://t.me/MovieMyanmarAi69_bot" target="_blank" class="mt-4 flex items-center gap-2 text-xs text-blue-600 font-medium px-2 py-2">
+        <span>✈️</span> အကူအညီ · Telegram Bot
+      </a>
+    </div>
+
+    <!-- Bottom Credit Box -->
+    <div class="bg-slate-50 border border-slate-100 rounded-2xl p-4">
+      <p class="text-xs text-slate-500">လက်ကျန် Credit</p>
+      <p id="drawerCreditText" class="text-2xl font-bold text-emerald-600 mt-0.5">22,340 ကျပ်</p>
+      <button onclick="openTopupModal()" class="w-full mt-3 py-2.5 rounded-xl bg-[#0f4c81] text-white text-sm font-semibold shadow">
+        Credit ဖြည့်မယ်
+      </button>
+    </div>
+  </aside>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <button onclick="toggleDrawer(true)" class="p-1.5 text-slate-700 text-xl">☰</button>
+      <div id="headerBrand" class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-[#0f172a] text-white flex items-center justify-center font-bold text-sm">M</div>
+        <span class="font-bold text-base text-slate-900">Movie Myanmar Ai</span>
+      </div>
+      <div id="headerFileInfo" class="hidden">
+        <p id="headerFileName" class="text-sm font-bold text-slate-900 truncate max-w-[155px]">video.mp4</p>
+        <p id="headerFileMeta" class="text-[11px] text-slate-400">0:00 · 1280x720</p>
+      </div>
+    </div>
+
+    <button onclick="openTopupModal()" class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-full pl-3 pr-1.5 py-1 shadow-sm">
+      <span id="topCreditText" class="text-xs font-bold text-slate-800">22,340 ကျပ်</span>
+      <span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">+</span>
+    </button>
+  </header>
+
+  <!-- SCREEN 1: UPLOAD / LINK INPUT -->
+  <main id="screenUpload" class="flex-1 p-4 space-y-4">
+    <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-4">
+      <label class="block border-2 border-dashed border-slate-200 hover:border-[#0f4c81] rounded-2xl p-8 text-center cursor-pointer transition bg-slate-50/50">
+        <input type="file" id="videoFileInput" accept="video/mp4,video/mov,video/x-matroska" class="hidden" onchange="handleFileUpload(event)" />
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-white shadow-sm border border-slate-100 flex items-center justify-center text-[#0f4c81] text-xl mb-3">
+          ⬆️
+        </div>
+        <p class="font-bold text-slate-800 text-base">Video ဖိုင် ရွေးပါ</p>
+        <p class="text-xs text-slate-400 mt-1">ဒီနေရာကို ဆွဲထည့်လည်း ရပါတယ် · MP4, MOV, MKV</p>
+      </label>
+
+      <div class="flex items-center gap-3 text-xs text-slate-400">
+        <div class="h-px bg-slate-200 flex-1"></div>
+        <span>သို့မဟုတ် Link ထည့်ပါ</span>
+        <div class="h-px bg-slate-200 flex-1"></div>
+      </div>
+
+      <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+        <span class="text-slate-400 text-sm">🔗</span>
+        <input id="linkInput" type="text" placeholder="TikTok / YouTube link" class="bg-transparent text-sm flex-1 outline-none text-slate-700" />
+        <button onclick="pasteLink()" class="px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-600 shadow-sm">
+          📋 Paste
+        </button>
+      </div>
+
+      <button onclick="handleLinkDownload()" id="btnDownloadLink" class="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+        ⬇️ Link ကနေ ဒေါင်းမယ်
+      </button>
+    </div>
+
+    <div class="bg-blue-50/80 border border-blue-100 rounded-2xl p-3.5 flex items-start gap-2.5 text-xs text-slate-700">
+      <span class="text-blue-600 font-bold">ⓘ</span>
+      <p>Movie Myanmar Ai — AI Recap = မြန်မာ အသံ/စာတန်း သာ။ English / ไทย လိုရင် Pro AI Recap ကို ရွေးပါ။</p>
+    </div>
+  </main>
+
+  <!-- SCREEN 2: STUDIO EDITOR -->
+  <main id="screenEditor" class="hidden flex-1 flex flex-col pb-24">
+    <div class="bg-slate-200/70 p-3 flex items-center justify-center relative">
+      <div id="previewContainer" class="relative bg-black rounded-2xl overflow-hidden shadow-lg w-[195px] h-[346px] flex items-center justify-center">
+        <video id="previewVideo" class="w-full h-full object-contain" playsinline></video>
+        
+        <div id="blurBoxesLayer" class="absolute inset-0 pointer-events-none"></div>
+
+        <div id="subPreviewBox" style="top: 80%;" class="absolute left-2 right-2 text-center cursor-ns-resize select-none">
+          <span id="subPreviewText" class="inline-block px-2 py-0.5 rounded text-emerald-400 font-bold text-xs border border-dashed border-white/80 bg-black/50">
+            ဒီနေရာမှာ စာတန်းထိုး ပေါ်မယ်
+          </span>
+        </div>
+      </div>
+
+      <div class="ml-4 flex flex-col gap-3">
+        <button onclick="addBlurBox()" class="flex flex-col items-center gap-1">
+          <span class="w-10 h-10 rounded-full bg-slate-800 text-white flex items-center justify-center text-lg shadow">+</span>
+          <span class="text-[11px] font-medium text-slate-700">Blur</span>
+        </button>
+        <button onclick="switchEditorTab('sub')" class="flex flex-col items-center gap-1">
+          <span class="w-10 h-10 rounded-full bg-slate-700 text-white flex items-center justify-center text-sm shadow">✏️</span>
+          <span class="text-[11px] font-medium text-slate-700">ပြင်မယ်</span>
+        </button>
+        <button onclick="switchEditorTab('video')" class="flex flex-col items-center gap-1">
+          <span class="w-10 h-10 rounded-full bg-slate-700 text-white flex items-center justify-center text-sm shadow">📐</span>
+          <span class="text-[11px] font-medium text-slate-700">Crop</span>
+        </button>
+        <button onclick="startRender()" class="flex flex-col items-center gap-1">
+          <span class="w-10 h-10 rounded-full bg-[#0f4c81] text-white flex items-center justify-center text-sm shadow">✓</span>
+          <span class="text-[11px] font-medium text-slate-700">ပြီးပြီ</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-[#1e293b] text-white px-4 py-2.5 flex items-center gap-3 mx-3 rounded-xl -mt-1 shadow">
+      <button onclick="togglePlay()" id="playBtn" class="text-sm">▶</button>
+      <input type="range" id="seekSlider" value="0" min="0" max="100" class="flex-1 h-1 bg-slate-600 rounded-lg" oninput="seekVideo(this.value)" />
+      <span id="timeDisplay" class="text-[11px] font-mono text-slate-300">0:00 / 0:00</span>
+      <span id="ratioBadge" class="text-[11px] bg-slate-700 px-2 py-0.5 rounded font-semibold">9:16</span>
+    </div>
+
+    <div class="px-3 mt-3">
+      <div class="grid grid-cols-4 bg-slate-200/70 p-1 rounded-xl text-xs font-semibold text-slate-600">
+        <button onclick="switchEditorTab('video')" id="tabBtn_video" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm">ဗီဒီယို</button>
+        <button onclick="switchEditorTab('voice')" id="tabBtn_voice" class="py-2 rounded-lg">အသံ</button>
+        <button onclick="switchEditorTab('sub')" id="tabBtn_sub" class="py-2 rounded-lg">စာတန်း</button>
+        <button onclick="switchEditorTab('extra')" id="tabBtn_extra" class="py-2 rounded-lg">အပို</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: ဗီဒီယို -->
+    <div id="tabContent_video" class="p-4 space-y-4">
+      <div>
+        <p class="text-xs font-semibold text-slate-500 mb-2">ပုံစံ</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="selectMode('AI Recap', this)" class="mode-card border-2 border-[#0f4c81] bg-blue-50/40 rounded-xl p-2.5 text-left">
+            <p class="text-xs font-bold text-slate-900">🔘 AI Recap</p>
+            <p class="text-[10px] text-slate-500 mt-0.5">မြန်မာ အသံ</p>
+          </button>
+          <button onclick="selectMode('Pro AI Recap', this)" class="mode-card border border-slate-200 bg-white rounded-xl p-2.5 text-left relative">
+            <span class="absolute -top-2 right-1 bg-slate-900 text-white text-[9px] px-1.5 rounded">PRO</span>
+            <p class="text-xs font-bold text-slate-900">⚪ Pro Recap</p>
+            <p class="text-[10px] text-slate-500 mt-0.5">ဘာသာစုံ · ပိုကောင်း</p>
+          </button>
+          <button onclick="selectMode('Subtitle Only', this)" class="mode-card border border-slate-200 bg-white rounded-xl p-2.5 text-left">
+            <p class="text-xs font-bold text-slate-900">⚪ Subtitle</p>
+            <p class="text-[10px] text-slate-500 mt-0.5">မူရင်းအသံ+စာတန်း</p>
+          </button>
+        </div>
+        <button onclick="selectMode('AI Script Recap', this)" class="mode-card w-full mt-2 border border-slate-200 bg-white rounded-xl p-2.5 text-left relative">
+          <span class="absolute -top-2 right-2 bg-[#0f4c81] text-white text-[9px] px-2 rounded-full">NEW</span>
+          <p class="text-xs font-bold text-slate-900">⚪ AI Script Recap</p>
+          <p class="text-[10px] text-slate-500">AI က ဗီဒီယိုကိုကြည့်ပြီး ဇာတ်လမ်းပြောဟန် Script ရေးပေးမယ်</p>
+        </button>
+      </div>
+
+      <div>
+        <p class="text-xs font-semibold text-slate-500 mb-2">အချိုး (Aspect Ratio)</p>
+        <div class="grid grid-cols-5 bg-slate-200/70 p-1 rounded-xl text-xs font-semibold">
+          <button onclick="setRatio('original', this)" class="ratio-btn py-2 rounded-lg text-slate-600">မူရင်း</button>
+          <button onclick="setRatio('9:16', this)" class="ratio-btn py-2 rounded-lg bg-white text-slate-900 shadow-sm">9:16</button>
+          <button onclick="setRatio('1:1', this)" class="ratio-btn py-2 rounded-lg text-slate-600">1:1</button>
+          <button onclick="setRatio('4:5', this)" class="ratio-btn py-2 rounded-lg text-slate-600">4:5</button>
+          <button onclick="setRatio('16:9', this)" class="ratio-btn py-2 rounded-lg text-slate-600">16:9</button>
+        </div>
+      </div>
+
+      <div>
+        <p class="text-xs font-semibold text-slate-500 mb-2">Output ဘာသာ</p>
+        <div class="grid grid-cols-3 bg-slate-200/70 p-1 rounded-xl text-xs font-semibold">
+          <button onclick="setLang('မြန်မာ', this)" class="lang-btn py-2 rounded-lg bg-white text-slate-900 shadow-sm">မြန်မာ</button>
+          <button onclick="setLang('English', this)" class="lang-btn py-2 rounded-lg text-slate-600">English</button>
+          <button onclick="setLang('Thai', this)" class="lang-btn py-2 rounded-lg text-slate-600">ไทย</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: အသံ -->
+    <div id="tabContent_voice" class="hidden p-4 space-y-4">
+      <div class="flex justify-between items-center">
+        <p class="text-xs font-semibold text-slate-500">အသံ ရွေးချယ်ရန်</p>
+        <span class="text-xs text-slate-400">မြန်မာ အသံ ၂ မျိုး</span>
+      </div>
+
+      <div class="space-y-2">
+        <label onclick="selectVoice('Thiha')" class="flex items-center justify-between p-3.5 bg-white border-2 border-[#0f4c81] rounded-2xl cursor-pointer">
+          <div class="flex items-center gap-3">
+            <input type="radio" name="voiceRadio" checked class="accent-[#0f4c81]" />
+            <div>
+              <p class="text-sm font-bold text-slate-900">Thiha (သီဟ)</p>
+              <p class="text-xs text-slate-400">ကျား · မြန်မာ</p>
+            </div>
+          </div>
+          <span class="text-xs bg-slate-100 px-2.5 py-1 rounded-full text-slate-600">▶ နမူနာ</span>
+        </label>
+
+        <label onclick="selectVoice('Nilar')" class="flex items-center justify-between p-3.5 bg-white border border-slate-200 rounded-2xl cursor-pointer">
+          <div class="flex items-center gap-3">
+            <input type="radio" name="voiceRadio" class="accent-[#0f4c81]" />
+            <div>
+              <p class="text-sm font-bold text-slate-900">Nilar (နီလာ)</p>
+              <p class="text-xs text-slate-400">မ · မြန်မာ</p>
+            </div>
+          </div>
+          <span class="text-xs bg-slate-100 px-2.5 py-1 rounded-full text-slate-600">▶ နမူနာ</span>
+        </label>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-100 space-y-2">
+        <div class="flex justify-between text-xs font-semibold">
+          <span class="text-slate-600">အမြန်နှုန်း (Speed)</span>
+          <span id="speedValText" class="text-[#0f4c81]">+20%</span>
+        </div>
+        <input type="range" id="voiceSpeed" min="-20" max="50" value="20" class="w-full" oninput="document.getElementById('speedValText').innerText = (this.value >= 0 ? '+' : '') + this.value + '%'" />
+      </div>
+    </div>
+
+    <!-- TAB 3: စာတန်း -->
+    <div id="tabContent_sub" class="hidden p-4 space-y-3">
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-100 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-slate-800">Blur အကွက် <span id="blurCountText">0</span> ခု</p>
+          <p class="text-[11px] text-slate-400">မူရင်းစာတန်း ဖုံးရန် ထည့်ပါ</p>
+        </div>
+        <button onclick="addBlurBox()" class="px-3 py-1.5 rounded-xl bg-blue-50 text-[#0f4c81] text-xs font-bold">+ ထည့်</button>
+      </div>
+
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-100 flex items-center justify-between">
+        <span class="text-xs font-bold text-slate-800">အကွက်အပြည့် (မူရင်းစာတန်း ဖုံး)</span>
+        <input type="checkbox" id="coverBottomToggle" class="w-5 h-5 accent-[#0f4c81]" />
+      </div>
+
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-100 flex items-center justify-between">
+        <span class="text-xs font-bold text-slate-800">စာတန်းထိုး ဖွင့်မည်</span>
+        <input type="checkbox" id="enableSubToggle" checked class="w-5 h-5 accent-[#0f4c81]" />
+      </div>
+
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-100 space-y-2">
+        <p class="text-xs text-slate-500">ဖောင့် (Font)</p>
+        <select id="fontSelect" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold">
+          <option value="Noto Sans Myanmar">Myanmar Black · မင်္ဂလာပါ</option>
+          <option value="Noto Sans Myanmar">A13 WenYoe · မင်္ဂလာပါ</option>
+          <option value="Noto Sans Myanmar">A10 YoeShin · မင်္ဂလာပါ</option>
+          <option value="Noto Sans Myanmar">Myanmar Kuttar · မင်္ဂလာပါ</option>
+        </select>
+      </div>
+
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-100 space-y-2">
+        <div class="flex justify-between text-xs font-bold">
+          <span>စာလုံးအရွယ်</span>
+          <span id="fontSizeVal" class="text-[#0f4c81]">18px</span>
+        </div>
+        <input type="range" id="fontSizeInput" min="12" max="32" value="18" class="w-full" oninput="updateSubPreview()" />
+      </div>
+
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold">Outline အရောင်</span>
+          <input type="color" id="outlineColorInput" value="#000000" class="w-8 h-8 rounded cursor-pointer" onchange="updateSubPreview()" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span>Outline အထူ</span>
+            <span id="outlineWidthVal" class="text-[#0f4c81]">3px</span>
+          </div>
+          <input type="range" id="outlineWidthInput" min="0" max="8" value="3" class="w-full" oninput="updateSubPreview()" />
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-xs font-bold">စာလုံးထူ (Bold)</span>
+          <input type="checkbox" id="boldToggle" checked class="w-5 h-5 accent-[#0f4c81]" onchange="updateSubPreview()" />
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold">Box (နောက်ခံ)</span>
+          <input type="checkbox" id="boxToggle" class="w-5 h-5 accent-[#0f4c81]" onchange="updateSubPreview()" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span>စာတန်း နေရာ (အပေါ်/အောက်)</span>
+            <span id="subYVal" class="text-[#0f4c81]">80%</span>
+          </div>
+          <input type="range" id="subYInput" min="10" max="92" value="80" class="w-full" oninput="updateSubPreview()" />
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: အပို -->
+    <div id="tabContent_extra" class="hidden p-4 space-y-3">
+      <div class="bg-white p-4 rounded-2xl border border-slate-100 space-y-2">
+        <p class="text-xs font-bold text-slate-800">ကိုယ်ပိုင် Gemini API Key (Own Key)</p>
+        <p class="text-[11px] text-slate-400">Own Key ထည့်သုံးပါက Credit ဖြတ်တောက်မည် မဟုတ်ပါ။</p>
+        <input type="password" id="customApiKeyInput" placeholder="AIzaSy..." class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+      </div>
+    </div>
+  </main>
+
+  <!-- SCREEN 3: RENDER PROGRESS -->
+  <main id="screenProgress" class="hidden flex-1 p-4 space-y-4">
+    <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-start gap-3">
+          <div class="w-6 h-6 border-2 border-[#0f4c81] border-t-transparent rounded-full animate-spin mt-1"></div>
+          <div>
+            <h3 id="progressStatusTitle" class="font-bold text-slate-900 text-base">အသံနဲ့ ဗီဒီယိုအသေး ပြင်ပြီး တင်နေတယ်</h3>
+            <p id="progressSubMeta" class="text-xs text-slate-400 mt-0.5">video.mp4 · AI Recap</p>
+          </div>
+        </div>
+        <span id="progressPercentText" class="text-2xl font-bold text-[#0f4c81]">0%</span>
+      </div>
+
+      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div id="progressBarFill" class="h-full bg-[#0f4c81] transition-all duration-500" style="width: 5%"></div>
+      </div>
+
+      <p id="elapsedTimerText" class="text-xs text-slate-500">ကြာချိန် 0:00</p>
+
+      <div class="space-y-2 text-xs">
+        <div id="stepRow1" class="p-3 rounded-xl bg-blue-50/70 text-[#0f4c81] font-semibold flex items-center gap-2">
+          <span>🔵</span> အသံနဲ့ ဗီဒီယိုအသေး ပြင်ပြီး တင်နေတယ်
+        </div>
+        <div id="stepRow2" class="p-3 rounded-xl text-slate-400 flex items-center gap-2">
+          <span>⚪</span> စကားပြောသံကို နားထောင်ပြီး AI Script ရေးနေတယ်
+        </div>
+        <div id="stepRow3" class="p-3 rounded-xl text-slate-400 flex items-center gap-2">
+          <span>⚪</span> မြန်မာအသံသွင်းပြီး စာတန်းထိုး Render ထုတ်နေတယ်
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-800 flex items-center gap-2">
+      <span>⚠️</span>
+      <p>ဒီစာမျက်နှာကို မပိတ်ပါနဲ့။ ဖုန်း screen ကို ဖွင့်ထားပါ။</p>
+    </div>
+
+    <div id="completedBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-3xl p-5 text-center space-y-3">
+      <p class="text-emerald-800 font-bold text-base">✅ Movie Myanmar Ai မှ ဗီဒီယို ထုတ်လုပ်မှု အောင်မြင်ပါသည်!</p>
+      <a id="downloadFinalBtn" href="#" download="MovieMyanmarAi_Output.mp4" class="block w-full py-3.5 rounded-2xl bg-emerald-600 text-white font-bold text-sm shadow-lg">
+        ⬇️ ဗီဒီယို ဒေါင်းလုဒ်ဆွဲမယ် (MP4)
+      </a>
+      <button onclick="resetToHome()" class="w-full py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700">
+        နောက်ထပ် ဗီဒီယိုအသစ် လုပ်မယ်
+      </button>
+    </div>
+
+    <button id="cancelRenderBtn" onclick="resetToHome()" class="w-full py-3 rounded-2xl bg-white border border-slate-200 text-red-600 font-bold text-sm">
+      ရပ်မယ်
+    </button>
+  </main>
+
+  <!-- Sticky Bottom Action Bar -->
+  <footer id="bottomFooter" class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-slate-100 px-4 py-3 flex items-center justify-between z-30">
+    <div>
+      <p id="footerCostText" class="text-sm font-bold text-slate-800">Video မရွေးရသေး</p>
+      <p id="footerSummaryText" class="text-[11px] text-slate-400">Video ရွေးပြီးရင် ကုန်ကျငွေ ပြပါမယ်</p>
+    </div>
+    <button id="startRenderBtn" onclick="startRender()" disabled class="px-5 py-3 rounded-2xl bg-slate-200 text-slate-400 font-bold text-sm transition">
+      ▶ စတင်ထုတ်မယ်
+    </button>
+  </footer>
+
+  <!-- Topup Modal (Kaung San Phyo - 09409700002) -->
+  <div id="topupModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-5 w-full max-w-sm space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-slate-900">Movie Myanmar Ai — Credit ဖြည့်ရန်</h3>
+        <button onclick="document.getElementById('topupModal').classList.add('hidden')" class="text-xl text-slate-400">&times;</button>
+      </div>
+      <div class="bg-slate-50 p-3.5 rounded-2xl text-xs space-y-1.5 border border-slate-100">
+        <p class="font-bold text-slate-800">KBZPay / WavePay / UABPay</p>
+        <p class="text-sm font-mono font-bold text-[#0f4c81]">09409700002 (Kaung San Phyo)</p>
+        <p class="text-slate-500">ငွေလွှဲပြီးပါက ပြေစာ Screenshot ကို Telegram Bot သို့ပို့၍ Credit ထည့်သွင်းနိုင်ပါသည်။</p>
+      </div>
+      <button onclick="document.getElementById('topupModal').classList.add('hidden')" class="w-full py-2.5 rounded-xl bg-[#0f4c81] text-white text-xs font-bold">
+        နားလည်ပါပြီ
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let state = {
+      fileId: null,
+      filename: "",
+      duration: 0,
+      width: 1280,
+      height: 720,
+      mode: "AI Recap",
+      ratio: "9:16",
+      lang: "မြန်မာ",
+      voice: "Thiha",
+      billingMode: "credit",
+      credit: 22340,
+      blurBoxes: [],
+      wakeLock: null,
+      timerInterval: null,
+      pollInterval: null
+    };
+
+    function toggleDrawer(show) {
+      const drawer = document.getElementById("leftDrawer");
+      const backdrop = document.getElementById("drawerBackdrop");
+      if (show) {
+        drawer.classList.remove("-translate-x-full");
+        backdrop.classList.remove("hidden");
+      } else {
+        drawer.classList.add("-translate-x-full");
+        backdrop.classList.add("hidden");
+      }
+    }
+
+    function openTopupModal() {
+      toggleDrawer(false);
+      document.getElementById("topupModal").classList.remove("hidden");
+    }
+
+    function openSettingsModal() {
+      toggleDrawer(false);
+      if (state.fileId) switchEditorTab("extra");
+      else alert("Settings တွင် API Key ထည့်ရန် ဗီဒီယိုတစ်ပုဒ် အရင်ရွေးချယ်ပါ။");
+    }
+
+    function setBillingMode(mode) {
+      state.billingMode = mode;
+      document.getElementById("payModeCredit").className = mode === "credit" ? "py-2 rounded-lg bg-white text-slate-900 shadow-sm" : "py-2 rounded-lg text-slate-500";
+      document.getElementById("payModeOwnKey").className = mode === "ownkey" ? "py-2 rounded-lg bg-white text-slate-900 shadow-sm" : "py-2 rounded-lg text-slate-500";
+      updateCostFooter();
+    }
+
+    async function pasteLink() {
+      try {
+        const text = await navigator.clipboard.readText();
+        document.getElementById("linkInput").value = text;
+      } catch (e) {
+        alert("Clipboard မှ Paste လုပ်ခွင့်မရပါ။ ကိုယ်တိုင် ရိုက်ထည့်ပေးပါ။");
+      }
+    }
+
+    async function handleFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append("file", file);
+
+      document.getElementById("footerCostText").innerText = "ဗီဒီယို တင်နေပါသည်...";
+      try {
+        const res = await fetch("/api/upload", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Upload failed");
+        loadIntoEditor(data);
+      } catch (err) {
+        alert("Upload Error: " + err.message);
+      }
+    }
+
+    async function handleLinkDownload() {
+      const url = document.getElementById("linkInput").value.trim();
+      if (!url) return alert("TikTok သို့မဟုတ် YouTube Link အရင်ထည့်ပါ။");
+
+      const btn = document.getElementById("btnDownloadLink");
+      btn.innerText = "⏳ Link မှ ဒေါင်းလုဒ်ဆွဲနေပါသည်...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch("/api/download-link", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Download failed");
+        loadIntoEditor(data);
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.innerText = "⬇️ Link ကနေ ဒေါင်းမယ်";
+        btn.disabled = false;
+      }
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? "0" : ""}${s}`;
+    }
+
+    function loadIntoEditor(data) {
+      state.fileId = data.file_id;
+      state.filename = data.filename;
+      state.duration = data.duration;
+      state.width = data.width;
+      state.height = data.height;
+
+      document.getElementById("headerBrand").classList.add("hidden");
+      document.getElementById("headerFileInfo").classList.remove("hidden");
+      document.getElementById("headerFileName").innerText = data.filename;
+      document.getElementById("headerFileMeta").innerText = `${formatTime(data.duration)} · ${data.width}x${data.height}`;
+
+      const vid = document.getElementById("previewVideo");
+      vid.src = data.video_url;
+      vid.ontimeupdate = () => {
+        document.getElementById("timeDisplay").innerText = `${formatTime(vid.currentTime)} / ${formatTime(state.duration)}`;
+        document.getElementById("seekSlider").value = (vid.currentTime / state.duration) * 100 || 0;
+      };
+
+      document.getElementById("screenUpload").classList.add("hidden");
+      document.getElementById("screenEditor").classList.remove("hidden");
+
+      const startBtn = document.getElementById("startRenderBtn");
+      startBtn.disabled = false;
+      startBtn.className = "px-5 py-3 rounded-2xl bg-[#0f4c81] text-white font-bold text-sm shadow-lg";
+
+      updateCostFooter();
+    }
+
+    function togglePlay() {
+      const vid = document.getElementById("previewVideo");
+      if (vid.paused) {
+        vid.play();
+        document.getElementById("playBtn").innerText = "⏸";
+      } else {
+        vid.pause();
+        document.getElementById("playBtn").innerText = "▶";
+      }
+    }
+
+    function seekVideo(val) {
+      const vid = document.getElementById("previewVideo");
+      vid.currentTime = (val / 100) * state.duration;
+    }
+
+    function switchEditorTab(tab) {
+      ["video", "voice", "sub", "extra"].forEach(t => {
+        document.getElementById(`tabContent_${t}`).classList.add("hidden");
+        document.getElementById(`tabBtn_${t}`).className = "py-2 rounded-lg text-slate-600";
+      });
+      document.getElementById(`tabContent_${tab}`).classList.remove("hidden");
+      document.getElementById(`tabBtn_${tab}`).className = "py-2 rounded-lg bg-white text-slate-900 shadow-sm";
+    }
+
+    function selectMode(mode, el) {
+      state.mode = mode;
+      document.querySelectorAll(".mode-card").forEach(c => {
+        c.classList.remove("border-2", "border-[#0f4c81]", "bg-blue-50/40");
+        c.classList.add("border", "border-slate-200", "bg-white");
+      });
+      el.classList.remove("border", "border-slate-200", "bg-white");
+      el.classList.add("border-2", "border-[#0f4c81]", "bg-blue-50/40");
+    }
+
+    function setRatio(ratio, el) {
+      state.ratio = ratio;
+      document.getElementById("ratioBadge").innerText = ratio;
+      document.querySelectorAll(".ratio-btn").forEach(b => b.className = "ratio-btn py-2 rounded-lg text-slate-600");
+      el.className = "ratio-btn py-2 rounded-lg bg-white text-slate-900 shadow-sm";
+      updateCostFooter();
+    }
+
+    function setLang(lang, el) {
+      state.lang = lang;
+      document.querySelectorAll(".lang-btn").forEach(b => b.className = "lang-btn py-2 rounded-lg text-slate-600");
+      el.className = "lang-btn py-2 rounded-lg bg-white text-slate-900 shadow-sm";
+      updateCostFooter();
+    }
+
+    function selectVoice(v) {
+      state.voice = v;
+    }
+
+    function addBlurBox() {
+      state.blurBoxes.push({ x: 0.1, y: 0.72, w: 0.8, h: 0.12 });
+      document.getElementById("blurCountText").innerText = state.blurBoxes.length;
+      renderBlurBoxes();
+      updateCostFooter();
+    }
+
+    function renderBlurBoxes() {
+      const layer = document.getElementById("blurBoxesLayer");
+      layer.innerHTML = "";
+      state.blurBoxes.forEach((b, idx) => {
+        const div = document.createElement("div");
+        div.style.left = `${b.x * 100}%`;
+        div.style.top = `${b.y * 100}%`;
+        div.style.width = `${b.w * 100}%`;
+        div.style.height = `${b.h * 100}%`;
+        div.className = "absolute backdrop-blur-md bg-white/20 border border-dashed border-amber-300 rounded pointer-events-auto flex items-center justify-between px-2 text-[10px] text-white";
+        div.innerHTML = `<span>Blur #${idx + 1}</span><button onclick="removeBlur(${idx})" class="text-red-400 font-bold">✕</button>`;
+        layer.appendChild(div);
+      });
+    }
+
+    function removeBlur(idx) {
+      state.blurBoxes.splice(idx, 1);
+      document.getElementById("blurCountText").innerText = state.blurBoxes.length;
+      renderBlurBoxes();
+      updateCostFooter();
+    }
+
+    function updateSubPreview() {
+      const size = document.getElementById("fontSizeInput").value;
+      const color = document.getElementById("outlineColorInput").value;
+      const outlineW = document.getElementById("outlineWidthInput").value;
+      const bold = document.getElementById("boldToggle").checked;
+      const box = document.getElementById("boxToggle").checked;
+      const yPos = document.getElementById("subYInput").value;
+
+      document.getElementById("fontSizeVal").innerText = `${size}px`;
+      document.getElementById("outlineWidthVal").innerText = `${outlineW}px`;
+      document.getElementById("subYVal").innerText = `${yPos}%`;
+
+      const previewBox = document.getElementById("subPreviewBox");
+      const previewTxt = document.getElementById("subPreviewText");
+      previewBox.style.top = `${yPos}%`;
+      previewTxt.style.fontSize = `${Math.max(10, size * 0.65)}px`;
+      previewTxt.style.fontWeight = bold ? "700" : "400";
+      previewTxt.style.backgroundColor = box ? "rgba(0,0,0,0.75)" : "transparent";
+      previewTxt.style.textShadow = `0 0 ${outlineW}px ${color}`;
+    }
+
+    function updateCostFooter() {
+      const cost = state.billingMode === "ownkey" ? 0 : Math.max(100, Math.ceil(state.duration / 60) * 65);
+      document.getElementById("footerCostText").innerText = `≈ ${cost} ကျပ် · ${formatTime(state.duration)}`;
+      document.getElementById("footerSummaryText").innerText = `${state.ratio} · Blur ${state.blurBoxes.length} · စာတန်း ဖွင့် · ${state.lang}`;
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ("wakeLock" in navigator) {
+          state.wakeLock = await navigator.wakeLock.request("screen");
+        }
+      } catch (e) {}
+    }
+
+    async function startRender() {
+      if (!state.fileId) return;
+      await requestWakeLock();
+
+      document.getElementById("screenEditor").classList.add("hidden");
+      document.getElementById("bottomFooter").classList.add("hidden");
+      document.getElementById("screenProgress").classList.remove("hidden");
+      document.getElementById("progressSubMeta").innerText = `${state.filename} · ${state.mode}`;
+
+      const formData = new FormData();
+      formData.append("file_id", state.fileId);
+      formData.append("mode", state.mode);
+      formData.append("aspect_ratio", state.ratio);
+      formData.append("output_lang", state.lang);
+      formData.append("voice", state.voice);
+      formData.append("speed", document.getElementById("voiceSpeed").value);
+      formData.append("blur_boxes", JSON.stringify(state.blurBoxes));
+      formData.append("cover_bottom", document.getElementById("coverBottomToggle").checked);
+      formData.append("enable_subtitles", document.getElementById("enableSubToggle").checked);
+      formData.append("font_size", document.getElementById("fontSizeInput").value);
+      formData.append("outline_color", document.getElementById("outlineColorInput").value);
+      formData.append("outline_width", document.getElementById("outlineWidthInput").value);
+      formData.append("is_bold", document.getElementById("boldToggle").checked);
+      formData.append("has_box", document.getElementById("boxToggle").checked);
+      formData.append("sub_y_percent", document.getElementById("subYInput").value);
+      formData.append("custom_api_key", document.getElementById("customApiKeyInput").value);
+
+      let sec = 0;
+      state.timerInterval = setInterval(() => {
+        sec++;
+        document.getElementById("elapsedTimerText").innerText = `ကြာချိန် ${formatTime(sec)}`;
+      }, 1000);
+
+      const res = await fetch("/api/generate", { method: "POST", body: formData });
+      if (!res.ok) {
+        alert("စတင်၍ မရပါ။");
+        resetToHome();
+        return;
+      }
+
+      state.pollInterval = setInterval(async () => {
+        const stRes = await fetch(`/api/status/${state.fileId}`);
+        const st = await stRes.json();
+
+        document.getElementById("progressPercentText").innerText = `${st.progress}%`;
+        document.getElementById("progressBarFill").style.width = `${st.progress}%`;
+        document.getElementById("progressStatusTitle").innerText = st.message;
+
+        if (st.step >= 2) {
+          document.getElementById("stepRow2").className = "p-3 rounded-xl bg-blue-50/70 text-[#0f4c81] font-semibold flex items-center gap-2";
+          document.getElementById("stepRow2").innerHTML = "<span>🔵</span> စကားပြောသံကို နားထောင်ပြီး AI Script ရေးနေတယ်";
+        }
+        if (st.step >= 3) {
+          document.getElementById("stepRow3").className = "p-3 rounded-xl bg-blue-50/70 text-[#0f4c81] font-semibold flex items-center gap-2";
+          document.getElementById("stepRow3").innerHTML = "<span>🔵</span> မြန်မာအသံသွင်းပြီး စာတန်းထိုး Render ထုတ်နေတယ်";
+        }
+
+        if (st.status === "completed") {
+          clearInterval(state.pollInterval);
+          clearInterval(state.timerInterval);
+          document.getElementById("completedBox").classList.remove("hidden");
+          document.getElementById("cancelRenderBtn").classList.add("hidden");
+          document.getElementById("downloadFinalBtn").href = st.download_url;
+        } else if (st.status === "error") {
+          clearInterval(state.pollInterval);
+          clearInterval(state.timerInterval);
+          alert(st.message);
+          resetToHome();
+        }
+      }, 2000);
+    }
+
+    function resetToHome() {
+      clearInterval(state.pollInterval);
+      clearInterval(state.timerInterval);
+      location.reload();
+    }
+  </script>
+</body>
+</html>
